@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Открытка для тебя</title>
+<meta name="claude:search" content="Анимированная открытка: кнопка открывает подарок, бутылка шампанского с пеной и весёлое поздравление из букв и знаков распускается, вращается и рассыпается. Чёрный фон, на русском.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0}
+body{background:#000;color:#f6eef4;font-family:Georgia,serif;overflow:hidden;text-align:center}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+button{position:relative;top:44%;font:1.1rem Georgia,serif;padding:14px 30px;border:0;border-radius:40px;background:#000;color:inherit;cursor:pointer}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<button id="b">Открыть подарок</button>
+<script>
+const LETTERS="const{petal}=>bloom();if(x<y)&&[i++]*/#$%@!?01ABCDEFXYZ_+:";
+const c=document.getElementById('c'),g=c.getContext('2d'),b=document.getElementById('b');
+const R=Math.random,pts=[];
+function add(x,y,z,col){pts.push({x,y,z,col,d:R(),vx:R()-.5,vy:R()})}
+const J=v=>(R()-.5)*v,ease=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)};
+let W,H,start=0;
+function size(){const k=devicePixelRatio||1;W=innerWidth;H=innerHeight;c.width=W*k;c.height=H*k;g.setTransform(k,0,0,k,0,0)}
+addEventListener('resize',size);size();
+// полуширина бутылки на высоте y
+const half=y=>y<1.3?.34:y<1.7?.34-.23*ease((y-1.3)/.4):.11;
+const bottle=[];
+for(let n=0;n<5200;n++){
+  const y=R()*2.2,w=half(y),u=J(2),x=u*w;
+  let col=Math.abs(u)>.86?'#2e8b4a':u>-.55&&u<-.4?'#7fd39a':'#0f6a30';
+  if(y>1.78)col=R()<.3?'#ffe38a':'#c9a227';
+  if(y>.35&&y<.95)col=(y<.39||y>.91)?'#c9a227':'#e8dcb5';
+  if(Math.hypot(x,y-.65)<.13)col='#c9a227';
+  bottle.push({x,y,col});
+}
+const foam=Array.from({length:1400},(_,n)=>({t:3+R()*3.2,d:R(),side:n%2?1:-1,spray:n%3==0,vx:J(1),vy:.6+R()*.9}));
+const snow=Array.from({length:520},()=>({x:R(),y:R(),d:R()}));
+const LINES=['С новым','годом,','чмошник'],phrase=[];
+{const o=document.createElement('canvas');o.width=420;o.height=200;const x=o.getContext('2d');
+x.font='bold 46px sans-serif';x.textAlign='center';x.textBaseline='middle';LINES.forEach((l,i)=>x.fillText(l,210,35+i*60));
+const d=x.getImageData(0,0,420,200).data;
+for(let j=0;j<200;j+=3)for(let i=0;i<420;i+=3)if(d[(j*420+i)*4+3]>128)phrase.push({x:i-210,y:j-100,d:R()})}
+function frame(now){
+  const s=(now-start)/1000,S=Math.min(W/2.6,H/4.6),base=H*.66,cw=Math.max(3,S/44),ch=cw*1.35,end=1-ease((s-14)/1.5);
+  g.clearRect(0,0,W,H);g.textAlign='center';g.textBaseline='middle';
+  const sym=(n,x,y,col,al)=>{g.globalAlpha=al;g.fillStyle=col;g.fillText(LETTERS[n%LETTERS.length],x,y)};
+  g.font='bold '+ch+'px monospace';
+  snow.forEach((p,n)=>{const v=.04+p.d*.07,dx=n%5?v*.9:0;
+    sym(n,(p.x+s*dx)%1*W,(p.y+s*v)%1*H,'#e8f4ff',(.15+.5*p.d)*ease(s))});
+  // тряска перед выстрелом и отдача после
+  const shake=s<3?Math.sin(s*30)*.07*ease(s/3):Math.sin(s*30)*.04*(1-ease((s-3)/.8));
+  const Y=y=>base-(y+shake)*S,X=x=>W/2+x*S;
+  const C=Math.SQRT1_2,rot=(x,y)=>[(x+y-1.1)*C,(y-1.1-x)*C],M=rot(0,2.22);
+  bottle.forEach((p,n)=>{const [bx,by]=rot(p.x,p.y);sym(n,Math.round(X(bx)/cw)*cw,Math.round(Y(by)/ch)*ch,p.col,ease(s*1.5)*end)});
+  // пробка летит вдоль горлышка
+  const q=Math.max(0,s-3),cx=M[0]+q*1.6,cy=M[1]+.05+q*1.9-q*q*.9;
+  for(let n=0;n<90;n++){const u=(n%9/8-.5)*.2,v=Math.floor(n/9)/9*.22-.1,a=q*9+Math.PI/4;
+    sym(n,X(cx+u*Math.cos(a)+v*Math.sin(a)),Y(cy-u*Math.sin(a)+v*Math.cos(a)),'#d29a5c',(1-ease((q-.8)/.5))*ease(s))}
+  // пена: струя из горлышка и потёки по бутылке
+  foam.forEach((p,n)=>{const a=s-p.t;if(a<0)return;let x,y,al;
+    if(p.spray){x=M[0]+(p.vy*.75+p.vx*.35)*a;y=M[1]+(p.vy*.75-p.vx*.35)*a-1.5*a*a;al=1-ease((a-.9)/.5)}
+    else{const l=Math.max(.05,2.22-a*(.45+p.d*.4));[x,y]=rot(p.side*(half(l)*(.75+p.d*.4)+.02),l);
+      if(n%5==0){x=M[0]+p.vx*.15;y=M[1]-a*a*.35-p.d*.1}al=1-ease((a-2.8)/1.5)}
+    sym(n,X(x),Y(y),n%4?'#fff8e1':'#ffe9a8',al*end)});
+  // газы летят вверх и складываются во фразу
+  const k=Math.min(W/380,H*.4/200),py=H*.21,out=ease((s-13)/1.5);
+  g.font='bold '+Math.max(4,k*4.2)+'px monospace';
+  phrase.forEach((p,n)=>{const a=(s-3.6-p.d*2.2)/2;if(a<0)return;const e=ease(a);
+    const x=X(M[0])+(W/2+p.x*k-X(M[0]))*e+Math.sin(a*7+p.d*30)*30*(1-e);
+    const y=Y(M[1])+(py+p.y*k-Y(M[1]))*e;
+    g.globalAlpha=1-out;g.fillStyle=e<.9?'#dff6ff':'#fff3b8';
+    g.fillText(e<.9?'o°*·'[n%4]:LETTERS[n%LETTERS.length],x+(p.d-.5)*out*W,y-out*p.d*H*.3)});
+  // мягкая основа под символами, чтобы буквы читались
+  g.font='bold '+46*k+'px sans-serif';g.fillStyle='#ffd23f';g.globalAlpha=ease((s-7)/1.5)*(1-ease((s-13)/.5))*.5;
+  LINES.forEach((l,i)=>g.fillText(l,W/2,py+(i*60-65)*k));
+  // пузырьки из горлышка
+  g.font=ch+'px monospace';
+  if(s>3)for(let n=0;n<70;n++){const u=(s*(.25+n%7*.04)+n*.137)%1;
+    g.globalAlpha=(1-u)*.7*end;g.fillStyle='#dff6ff';g.fillText(n%2?'o':'°',X(M[0]+Math.sin(n*12+s*3)*.25*u),Y(M[1]+u*1.2))}
+  g.globalAlpha=1;
+  if(s<15.5)requestAnimationFrame(frame);
+  else{b.textContent='Посмотреть ещё раз';b.hidden=false}
+}
+b.onclick=()=>{b.hidden=true;start=performance.now();requestAnimationFrame(frame)};
+</script>
+</body>
+</html>
