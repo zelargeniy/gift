@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Открытка для тебя</title>
+<meta name="claude:search" content="Анимированная открытка: кнопка открывает подарок, часовая башня с курантами и салют из букв и знаков распускается, вращается и рассыпается. Чёрный фон, на русском.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0}
+body{background:#000;color:#f6eef4;font-family:Georgia,serif;overflow:hidden;text-align:center}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+button{position:relative;top:44%;font:1.1rem Georgia,serif;padding:14px 30px;border:0;border-radius:40px;background:#000;color:inherit;cursor:pointer}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<button id="b">Открыть подарок</button>
+<script>
+const LETTERS="const{petal}=>bloom();if(x<y)&&[i++]*/#$%@!?01ABCDEFXYZ_+:";
+const c=document.getElementById('c'),g=c.getContext('2d'),b=document.getElementById('b');
+const R=Math.random,pts=[];
+function add(x,y,z,col){pts.push({x,y,z,col,d:R(),vx:R()-.5,vy:R()})}
+const J=v=>(R()-.5)*v;
+// башня: прямоугольники (центр x, низ y, верх y, ширина, цвет)
+function box(x,y0,y1,w,col,n){for(let i=0;i<n*2.5;i++)add(x+J(w),y0+R()*(y1-y0),0,col)}
+box(0,-1.55,-.25,1.0,'#8e1620',2600);   // основание
+box(0,-.25,-.15,1.14,'#e8d8c0',300);
+box(0,-.15,.85,.86,'#a81c28',1800);     // ярус с часами
+box(0,.85,.95,.98,'#e8d8c0',260);
+box(0,.95,1.22,.5,'#8e1620',350);
+for(const x of [-.42,.42])box(x,.95,1.2,.07,'#e8d8c0',60);
+for(let i=0;i<2000;i++){const u=1-Math.sqrt(R());add(J(.56*(1-u)),1.22+u*.75,0,R()<.5?'#14722a':'#2fbf4a')} // шатёр
+for(let n=0;n<220;n++){const a=R()*6.283,w=Math.abs(((a/6.283*5)%1)-.5)*2,r=(.05+.11*w*w)*Math.sqrt(R());add(r*Math.sin(a),2.06+r*Math.cos(a),0,'#ff1429')}
+for(const x of [-.25,0,.25])for(let i=0;i<130;i++){const u=J(.13),v=R()*.42;if(v<.33||Math.hypot(u,v-.33)<.065)add(x+u,-1.55+v,-.01,'#ffb13b')} // арки и окна
+const CY=.35,CR=.34;
+const dial=[];
+for(let i=0;i<500;i++){const a=R()*6.283;dial.push([CR*Math.sin(a),CR*Math.cos(a),'#ffd23f'])}
+for(let h=0;h<12;h++){const a=h*Math.PI/6;for(let i=0;i<5;i++){const r=CR*(.89+i*.022);dial.push([r*Math.sin(a),r*Math.cos(a),'#ffe766'])}}
+const dust=Array.from({length:520},()=>({x:R(),y:R(),d:R(),p:R()*6.28}));
+let W,H,start=0;
+const phrase=[];
+{const o=document.createElement('canvas');o.width=600;o.height=90;const x=o.getContext('2d');
+x.font='200 64px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fff';x.fillText('С Новым годом!',300,45);
+const half=x.measureText('С Новым годом!').width/2,d=x.getImageData(0,0,600,90).data;
+for(let j=0;j<90;j+=3)for(let i=0;i<600;i+=3)if(d[(j*600+i)*4+3]>128)phrase.push({u:(i-300)/half,v:(j-45)/half,d:R()})}
+const ORDER=[4,1,7,2,8,0,5,3,6];
+const wishes=['здоровья','успехов','любви','достижений','продвижения','романтики','спокойствия','благополучия','удачи'].map(word=>{
+  const o=document.createElement('canvas');o.width=300;o.height=60;const x=o.getContext('2d');
+  x.font='40px Georgia,serif';x.textAlign='center';x.textBaseline='middle';x.fillText(word,150,30);
+  const d=x.getImageData(0,0,300,60).data,all=[];
+  for(let j=0;j<60;j+=3)for(let i=0;i<300;i+=3)if(d[(j*300+i)*4+3]>128)all.push([i-150,j-30]);
+  return{word,p:all};
+});
+function size(){const k=devicePixelRatio||1;W=innerWidth;H=innerHeight;c.width=W*k;c.height=H*k;g.setTransform(k,0,0,k,0,0)}
+addEventListener('resize',size);size();
+const ease=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)};
+function frame(now){
+  const s=(now-start)/1000,S0=Math.min(W/2.4,H/5.2),S=Math.min(S0*1.7,H/3.2,W*.82),a=s*.396,ca=Math.cos(a),sa=Math.sin(a);
+  const cw=Math.max(2.8,S0/46),ch=cw*1.35,cells=new Map();
+  function put(x,y,col,al){
+    const i=Math.round((W/2+x*S)/cw),j=Math.round((H*.05+(2.22-y)*S)/ch);
+    if(al>.02)cells.set(i*10000+j,{i,j,col,al});
+  }
+  const o=d=>ease((s-20-d*1.6)/1.5);
+  for(const p of pts){const g0=ease((s-p.d*.3-(p.y+1.55)*.6)/.5),k=o(p.d);put(p.x+p.vx*k*2.2,p.y+p.vy*k*1.8,p.col,g0*(1-k))}
+  const show=ease((s-1.8)/.8),gone=1-ease((s-20)/1.5);
+  for(const [k,q] of cells)if(Math.hypot(q.i*cw-W/2,q.j*ch-(H*.05+(2.22-CY)*S))<CR*S*show*gone)cells.delete(k);
+  for(const [x,y,col] of dial)put(x,CY+y,col,show*gone);
+  const t=ease((s-2)/7); // 23:50 → 00:00 на девятой секунде
+  for(const [a,len] of [[-(1-t)*Math.PI/36,.18],[-(1-t)*Math.PI/3,.28]])
+    for(let i=0;i<=40;i++){const r=len*i/40;put(r*Math.sin(a),CY+r*Math.cos(a),'#ffffff',show*gone)}
+  for(let k=0;k<4;k++){const q=(s-9-k*.9)/1.2;if(q<0||q>1)continue; // удары часов
+    for(let i=0;i<120;i++){const a=i/120*6.283,r=CR+q*.9;put(r*Math.sin(a),CY+r*Math.cos(a),'#fff4b8',1-q*.7);put((r-.03)*Math.sin(a),CY+(r-.03)*Math.cos(a),'#ffe766',(1-q)*.8)}}
+  const fade=ease((s-2)/1)*(1-ease((s-22)/1.5));
+  g.clearRect(0,0,W,H);
+  g.font='bold '+ch*1.08+'px monospace';g.textAlign='center';g.textBaseline='middle';
+  // салют, после полуночи гуще
+  for(let k=0;k<9;k++){
+    const time=s-9.2-k*.3; if(time<0)continue;
+    const n=Math.floor(time/2.75),age=time%2.75,h=v=>(Math.sin(v*91.7+k*47.3+n*13.1)*4375.85%1+1)%1;
+    const x=W*(.1+.8*h(1)),y=H*(.06+.34*h(2)),rad=Math.min(W,H)*(.035+.025*h(3));
+    if(age<.6){g.globalAlpha=fade*.6;g.fillStyle='#ffb13b';g.fillText('|',x,y+(1-age/.6)*H*.3);continue}
+    const u=(age-.6)/2.15,r=rad*(1-Math.pow(1-u,3));
+    g.font=Math.max(5,ch*.85)+'px monospace';
+    for(let i=0;i<70;i++){
+      const an=i*2.399,q=Math.sqrt((i+.5)/70);
+      g.globalAlpha=fade*(1-u)*(.55+.4*Math.sin(s*9+i));g.fillStyle=['#ff1429','#e8102a','#ff5a2a','#ffd23f'][i%4];
+      g.fillText(i%3?'·':'*',x+r*q*Math.cos(an),y+r*q*Math.sin(an)+u*u*rad*.45);
+    }
+  }
+  g.font='bold '+ch*1.08+'px monospace';
+  for(const q of cells.values()){g.globalAlpha=q.al;g.fillStyle=q.col;g.fillText(LETTERS[Math.abs(q.i+3*q.j)%LETTERS.length],q.i*cw,q.j*ch)}
+  dust.forEach((p,n)=>{
+    const x=((p.x+Math.sin(s*.7+p.p)*.03)%1+1)%1*W,y=((p.y+s*(.02+p.d*.07))%1)*H;
+    g.globalAlpha=fade*(.15+.5*p.d);g.fillStyle='#e8f4ff';g.fillText(LETTERS[n%LETTERS.length],x,y);
+  });
+  // римские цифры
+  g.font='bold '+CR*S*.14+'px Georgia,serif';g.fillStyle='#ffe766';g.globalAlpha=show*gone;
+  'XII I II III IV V VI VII VIII IX X XI'.split(' ').forEach((n,h)=>{const a=h*Math.PI/6,r=CR*.72*S;g.fillText(n,W/2+r*Math.sin(a),H*.05+(2.22-CY)*S-r*Math.cos(a))});
+  // пожелания: каждое рождается из своего салюта
+  const size=Math.round(Math.max(19,Math.min(25,W*.049))*.7),spark=g.font;
+  const dpr=devicePixelRatio||1,tile=document.createElement('canvas');tile.width=tile.height=Math.round(32*dpr);
+  const tg=tile.getContext('2d');tg.scale(dpr,dpr);tg.font='bold 5px monospace';tg.textBaseline='top';tg.fillStyle='#fffdf2';
+  for(let n=0;n<64;n++)tg.fillText(LETTERS[n%LETTERS.length],n%8*4,Math.floor(n/8)*4);
+  const fill=g.createPattern(tile,'repeat');fill.setTransform(new DOMMatrix().scale(1/dpr));
+  wishes.forEach((w,n)=>{
+    const age=s-9.6-ORDER.indexOf(n)*.75;if(age<0)return;
+    const x=W*(n%2?.81:.19),y=H*(.08+Math.floor(n/2)*.09+(n%2)*.045),k=size/40;
+    g.font=size*.18+'px monospace';
+    if(age<.7){g.globalAlpha=.6*gone;g.fillStyle='#ffb13b';g.fillText('|',x,y+(1-ease(age/.7))*H*.25);return}
+    const t=age-.7,out=ease(t/.6),back=ease((t-.6)/1.3),text=ease((t-1.2)/1.6);
+    w.p.forEach((p,m)=>{
+      const an=m*2.399,r=Math.sqrt((m+.5)/w.p.length)*Math.min(W,H)*.038*out;
+      const bx=x+r*Math.cos(an),by=y+r*Math.sin(an)+out*8;
+      g.globalAlpha=gone*.8*(1-text);g.fillStyle=text>.5?'#f6e2b4':['#ff1429','#ff5a2a','#ffd23f','#ff1429'][m%4];
+      g.fillText(LETTERS[m%LETTERS.length],bx+(x+p[0]*k-bx)*back,by+(y+p[1]*k-by)*back);
+    });
+    // чёткие буквы: мягкая основа, узор из символов и тонкий контур
+    const tx=Math.round(x),ty=Math.round(y);
+    g.font=size+'px Georgia,serif';
+    g.globalAlpha=text*gone*.7;g.fillStyle='#f6e2b4';g.fillText(w.word,tx,ty);
+    g.globalAlpha=text*gone;g.fillStyle=fill;g.fillText(w.word,tx,ty);
+    g.lineWidth=.5;g.strokeStyle='#fff6da';g.strokeText(w.word,tx,ty);
+  });
+  g.font=spark;
+  g.font='italic '+Math.max(13,S0*.1)+'px Georgia,serif';g.globalAlpha=.7*ease(s-1);g.fillStyle='#eeeeee';
+  g.shadowColor='#000';g.shadowBlur=6;
+  g.fillText('Made by Zelar',W/2,H-36);g.fillText('Merry Christmas!',W/2,H-15);g.shadowBlur=0;
+  g.globalAlpha=1;
+  if(s<23.5)requestAnimationFrame(frame);
+  else{b.textContent='Посмотреть ещё раз';b.hidden=false}
+}
+b.onclick=()=>{b.hidden=true;start=performance.now();requestAnimationFrame(frame)};
+</script>
+</body>
+</html>
