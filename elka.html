@@ -131,6 +131,11 @@ function frame(now){
     });
     g.font=big;
   }
+  // подпись под подарками
+  g.font='italic '+Math.max(11,S*.085)+'px Georgia,serif';g.globalAlpha=.38*ease(s-1);g.fillStyle='#d8d8d8';
+  const sy=Math.min(H-48,H*.53+S*1.95);
+  g.fillText('Made by Zelar',W/2,sy);
+  g.fillText('Merry Christmas!',W/2,sy+Math.max(18,S*.14));
   g.globalAlpha=1;
   if(s<18.5)requestAnimationFrame(frame);
   else{b.textContent='Посмотреть ещё раз';b.hidden=false}
