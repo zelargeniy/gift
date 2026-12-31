@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Открытка для тебя</title>
+<meta name="claude:search" content="Анимированная открытка: кнопка открывает подарок, ёлка с гирляндой, шарами и звездой из букв и знаков распускается, вращается и рассыпается. Чёрный фон, на русском.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0}
+body{background:#000;color:#f6eef4;font-family:Georgia,serif;overflow:hidden;text-align:center}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+button{position:relative;top:44%;font:1.1rem Georgia,serif;padding:14px 30px;border:0;border-radius:40px;background:#000;color:inherit;cursor:pointer}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<button id="b">Открыть подарок</button>
+<script>
+const LETTERS="const{petal}=>bloom();if(x<y)&&[i++]*/#$%@!?01ABCDEFXYZ_+:";
+const c=document.getElementById('c'),g=c.getContext('2d'),b=document.getElementById('b');
+const R=Math.random,pts=[];
+function add(x,y,z,col){pts.push({x,y,z,col,d:R(),vx:R()-.5,vy:R()})}
+const J=v=>(R()-.5)*v;
+// ярусы ёлки
+for(let n=0;n<5200;n++){
+  const h=Math.sqrt(R())*.0+1-Math.sqrt(R()), y=-1.15+h*2.6, t=(h*6)%1;
+  const r=(1-h)*1.05*(1.15-.55*t)*(.55+.45*Math.sqrt(R())), a=R()*6.283;
+  add(r*Math.cos(a),y,r*Math.sin(a),R()<.2?'#7be07f':R()<.5?'#14722a':'#2fbf4a');
+}
+// гирлянда
+for(let n=0;n<420;n++){const h=n/420*.93,a=h*31,r=(1-h)*1.08+.03;add(r*Math.cos(a),-1.15+h*2.6,r*Math.sin(a),'#ffd23f')}
+// шары
+for(let k=0;k<44;k++){
+  const h=.04+k/44*.82,a=k*2.4,r=(1-h)*1.02+.02,col=['#ff1429','#3fa9ff','#ffffff','#ff5ad1'][k%4];
+  for(let n=0;n<22;n++)add(r*Math.cos(a)+J(.09),-1.15+h*2.6+J(.09),r*Math.sin(a)+J(.09),col);
+}
+// ствол
+for(let n=0;n<350;n++){const a=R()*6.283;add(.13*Math.cos(a),-1.55+R()*.45,.13*Math.sin(a),'#8a5a2b')}
+// звезда
+for(let n=0;n<420;n++){const a=R()*6.283,w=Math.abs(((a/6.283*5)%1)-.5)*2,r=(.09+.19*w*w)*Math.sqrt(R());add(r*Math.sin(a),1.58+r*Math.cos(a),J(.05),'#ffe766')}
+// подарки: центр, ширина, высота, бумага, лента
+const gifts=[];
+for(const [gx,w,h,paper,rib] of [[-.55,.4,.34,'#a3101f','#c99a1e'],[.55,.36,.38,'#a3101f','#c99a1e'],[.2,.23,.21,'#c99a1e','#a3101f']]){
+  const g1=(u,v,col)=>gifts.push({x:gx+u*w*.7,y:-1.55+v*h*.7,col,d:R()});
+  for(let i=0;i<=20;i++)for(let j=0;j<=18;j++){const u=i/20-.5,v=j/18;g1(u,v,Math.abs(u)<.08||Math.abs(v-.5)<.08?rib:paper)}
+  for(let n=0;n<60;n++){const t=n/60*6.283; // бантик
+    g1(Math.sin(t)*.34,1.04+Math.abs(Math.sin(2*t))*.22,rib)}
+}
+const dust=Array.from({length:520},()=>({x:R(),y:R(),d:R(),p:R()*6.28}));
+let W,H,start=0;
+const phrase=[];
+{const o=document.createElement('canvas');o.width=600;o.height=90;const x=o.getContext('2d');
+x.font='200 64px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fff';x.fillText('С Новым годом!',300,45);
+const half=x.measureText('С Новым годом!').width/2,d=x.getImageData(0,0,600,90).data;
+for(let j=0;j<90;j+=3)for(let i=0;i<600;i+=3)if(d[(j*600+i)*4+3]>128)phrase.push({u:(i-300)/half,v:(j-45)/half,d:R()})}
+function size(){const k=devicePixelRatio||1;W=innerWidth;H=innerHeight;c.width=W*k;c.height=H*k;g.setTransform(k,0,0,k,0,0)}
+addEventListener('resize',size);size();
+const ease=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)};
+function frame(now){
+  const s=(now-start)/1000,S=Math.min(W/3.3,H/5.4),a=s*.396,ca=Math.cos(a),sa=Math.sin(a);
+  const cw=Math.max(2.8,S/46),ch=cw*1.35,cells=new Map();
+  function put(x,y,z,col,al){
+    const rx=x*ca-z*sa,rz=x*sa+z*ca,ry=y*.97-rz*.25,dz=rz*.97+y*.25,k=5/(5+dz);
+    const i=Math.round((W/2+rx*S*k)/cw),j=Math.round((H*.53-ry*S*k)/ch),key=i*10000+j,old=cells.get(key);
+    if(al>.02&&(!old||dz<old.dz))cells.set(key,{i,j,dz,col,al:al*Math.max(.35,Math.min(1,.8-dz*.35))});
+  }
+  for(const p of pts){
+    const grow=ease((s-p.d*.3-(p.y+1.55)*.6)/.5),o=ease((s-14-p.d*1.6)/1.5);
+    const w=.3+.7*grow,blink=p.col=='#ffd23f'&&Math.sin(s*5+p.d*30)<-.3?.35:1;
+    put(p.x*w+p.vx*o*2.2,p.y+p.vy*o*1.8,p.z*w,p.col,grow*(1-o)*blink);
+  }
+  // подарки не крутятся
+  for(const p of gifts){
+    const o=ease((s-14-p.d*1.6)/1.5),z=-.35;
+    put(p.x*ca+z*sa,p.y+o*p.d*1.8,-p.x*sa+z*ca,p.col,ease((s-.6)/.8)*(1-o)*.75);
+  }
+  const fade=ease((s-2)/1)*(1-ease((s-16)/1.5));
+  g.clearRect(0,0,W,H);
+  g.font='bold '+ch*1.08+'px monospace';g.textAlign='center';g.textBaseline='middle';
+  // далёкий салют позади ёлки
+  for(let k=0;k<5;k++){
+    const time=s-1.5-k*.55; if(time<0)continue;
+    const n=Math.floor(time/2.75),age=time%2.75,h=v=>(Math.sin(v*91.7+k*47.3+n*13.1)*4375.85%1+1)%1;
+    const x=W*(.1+.8*h(1)),y=H*(.08+.3*h(2)),rad=Math.min(W,H)*(.09+.07*h(3));
+    if(age<.6){g.globalAlpha=fade*.6;g.fillStyle='#ffb13b';g.fillText('|',x,y+(1-age/.6)*H*.3);continue}
+    const u=(age-.6)/2.15,r=rad*(1-Math.pow(1-u,3));
+    for(let i=0;i<70;i++){
+      const an=i*2.399,q=Math.sqrt((i+.5)/70);
+      g.globalAlpha=fade*(1-u)*.8;
+      g.fillStyle=['#ff1429','#e8102a','#ff5a2a','#ffd23f'][i%4];
+      g.fillText(i%3?'*':'+',x+r*q*Math.cos(an),y+r*q*Math.sin(an)+u*u*rad*.45);
+    }
+  }
+  for(const q of cells.values()){
+    g.globalAlpha=q.al;g.fillStyle=q.col;
+    g.fillText(LETTERS[Math.abs(q.i+3*q.j)%LETTERS.length],q.i*cw,q.j*ch);
+  }
+  // частицы по всему экрану
+  dust.forEach((p,n)=>{
+    const x=((p.x+Math.sin(s*.7+p.p)*.03+s*(p.d-.5)*.03)%1+1)%1*W;
+    const y=((p.y+s*(.02+p.d*.07))%1+1)%1*H;
+    g.globalAlpha=fade*(.2+.6*p.d)*(.7+.3*Math.sin(s*4+p.p));
+    g.fillStyle='#e8f4ff';
+    g.fillText(LETTERS[(n+Math.floor(s*3*p.d))%LETTERS.length],x,y);
+  });
+  // поздравление дугой над ёлкой: вылетает из обычных салютов
+  const f=s-7;
+  if(f>0){
+    const A=.85,rad=Math.min(W*.56,H*.42),top=H*.11,cx=W/2;
+    const at=(u,v)=>{const an=u*A,r=rad-v*rad*A;return[cx+r*Math.sin(an),top+rad-r*Math.cos(an)]};
+    const big=g.font;
+    for(const m of [-.67,0,.67]){ // те же ракеты и вспышки, что и на фоне
+      const [x,y]=at(m,0),age=f-(m?.25:0);if(age<0)continue;
+      if(age<.81){g.globalAlpha=fade*.6;g.fillStyle='#ffb13b';g.fillText('|',x,y+(1-age/.81)*H*.3);continue}
+      const u=(age-.81)/2.15;if(u>1)continue;
+      const r=Math.min(W,H)*.12*(1-Math.pow(1-u,3));
+      for(let i=0;i<70;i++){
+        const an=i*2.399,q=Math.sqrt((i+.5)/70);
+        g.globalAlpha=fade*(1-u)*.8;g.fillStyle=['#ff1429','#e8102a','#ff5a2a','#ffd23f'][i%4];
+        g.fillText(i%3?'*':'+',x+r*q*Math.cos(an),y+r*q*Math.sin(an)+u*u*r*.45);
+      }
+    }
+    g.font=Math.max(4.5,rad*.013)+'px monospace';
+    phrase.forEach((p,n)=>{
+      const m=p.u<-.33?-.67:p.u>.33?.67:0,age=f-(m?.25:0)-.81;if(age<0)return;
+      const e=1-Math.pow(1-Math.min(1,age/1.21),3),[ox,oy]=at(m,0),[x,y]=at(p.u,p.v),o=ease((s-14-p.d*1.6)/1.5); // рассыпается вместе с ёлкой
+      g.globalAlpha=(1-o)*(.85+.15*Math.sin(f*5+p.d*30));
+      g.fillStyle=['#ff1429','#ff5a2a','#ffd23f','#ff1429'][n%4];
+      g.fillText('*+·'[n%3],ox+(x-ox)*e+(p.d*13%1-.5)*o*2.2*S,oy+(y-oy)*e-(n*.618%1)*o*1.8*S);
+    });
+    g.font=big;
+  }
+  g.globalAlpha=1;
+  if(s<18.5)requestAnimationFrame(frame);
+  else{b.textContent='Посмотреть ещё раз';b.hidden=false}
+}
+b.onclick=()=>{b.hidden=true;start=performance.now();requestAnimationFrame(frame)};
+</script>
+</body>
+</html>
