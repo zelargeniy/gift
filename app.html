@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Открытка</title>
+<body style="background:#000;color:#ddd;font-family:Georgia,serif;text-align:center;padding-top:40vh">
+<script>
+const n = new URLSearchParams(location.search).get('tgWebAppStartParam') || 'index';
+if (/^[A-Za-z0-9_-]+$/.test(n)) location.replace(n + '.html' + location.hash);
+else document.body.textContent = 'Открытка не найдена';
+</script>
